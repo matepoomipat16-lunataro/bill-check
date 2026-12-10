@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<title>ระบบเช็คสินค้าตามบิล</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#eef5fc; --card:#ffffff; --line:#cfe0f3; --pri:#1e5aa8; --pri2:#3b82c4; --pri-soft:#dbeafe;
+    --text:#1c2b3a; --muted:#5d6f82; --ok:#15803d; --ok-soft:#dcfce7; --bad:#b91c1c; --bad-soft:#fee2e2; --warn:#b45309; --warn-soft:#fef3c7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+  header{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:12px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 6px rgba(30,90,168,.25)}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  .ver{font-size:12px;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px;white-space:nowrap}
+  .storeinfo{font-size:13px;opacity:.95;margin-top:4px}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0}
+  nav button{flex:1;border:0;background:none;padding:12px 4px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+  nav button.on{color:var(--pri);border-bottom-color:var(--pri)}
+  main{padding:12px;max-width:820px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:16px;margin:0 0 10px;color:var(--pri)}
+  label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=search]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  input:focus{outline:2px solid var(--pri2);border-color:var(--pri2)}
+  .btn{border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+  .btn.sec{background:var(--pri-soft);color:var(--pri)}
+  .btn.danger{background:var(--bad-soft);color:var(--bad)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;align-items:center}
+  .row > *{flex:1}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .scanbox{display:flex;gap:8px}
+  .scanbox input{font-size:20px;padding:14px;letter-spacing:1px}
+  .scanbox .btn{flex:0 0 auto;font-size:22px;padding:0 16px}
+  #reader{width:100%;margin-top:10px;border-radius:8px;overflow:hidden;display:none}
+  .result{border-radius:10px;padding:12px;margin-top:10px;border:2px solid var(--pri2);background:#f7fbff}
+  .result.done{border-color:var(--ok);background:var(--ok-soft)}
+  .result.notfound{border-color:var(--bad);background:var(--bad-soft);color:var(--bad);font-weight:600;text-align:center;font-size:18px}
+  .loc{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+  .loc .box{background:var(--pri);color:#fff;border-radius:8px;padding:6px 10px;text-align:center;min-width:80px}
+  .loc .box small{display:block;font-size:12px;opacity:.85}
+  .loc .box b{font-size:26px;line-height:1.1}
+  .loc .box.bill{background:#fff;color:var(--pri);border:1px solid var(--pri2)}
+  .loc .box.bill b{font-size:16px}
+  .loc .box.qty{background:var(--warn-soft);color:var(--warn);border:1px solid #f5d38a}
+  .pname{font-weight:600;margin:8px 0 2px;font-size:16px}
+  .meta{font-size:13px;color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--pri-soft);color:var(--pri);margin-left:4px}
+  .tag.ok{background:var(--ok);color:#fff}
+  .multi{background:var(--warn-soft);color:var(--warn);padding:6px 10px;border-radius:8px;font-weight:600;margin-top:10px}
+  .chk{margin-top:8px;width:100%}
+  .chk.done{background:var(--ok);color:#fff}
+  .prog{height:10px;background:var(--pri-soft);border-radius:6px;overflow:hidden;margin:6px 0}
+  .prog > div{height:100%;background:var(--ok);width:0;transition:width .3s}
+  .set{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;overflow:hidden}
+  .sethead{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+  .setno{background:var(--pri);color:#fff;border-radius:8px;min-width:46px;text-align:center;padding:4px 6px;font-weight:700;font-size:18px}
+  .set.full .setno{background:var(--ok)}
+  .sethead .info{flex:1;font-size:14px}
+  .sethead .cnt{font-weight:700;color:var(--pri);white-space:nowrap}
+  .set.full .cnt{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--pri-soft);color:var(--pri);font-weight:600}
+  td.c,th.c{text-align:center}
+  tr.done td{background:var(--ok-soft)}
+  td input[type=checkbox]{width:22px;height:22px}
+  .hist{font-size:13px;color:var(--muted)}
+  .hist div{padding:4px 0;border-bottom:1px dashed var(--line)}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2b3a;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:99;display:none;max-width:90%}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .preview{background:var(--pri-soft);border-radius:8px;padding:10px;font-size:14px;margin-top:10px;display:none}
+  .hide{display:none}
+  .sync{display:inline-block;font-size:12px;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px}
+  .sync.pending{background:#fef3c7;color:#b45309}
+  .sync.err{background:#fee2e2;color:#b91c1c}
+  .switch{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}
+  .switch input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>📦 ระบบเช็คสินค้าตามบิล</h1>
+    <span class="ver" id="ver">v1.3.0</span>
+  </div>
+  <div class="storeinfo" id="storeinfo">กำลังโหลดข้อมูล...</div>
+  <div class="storeinfo"><span id="sync" class="sync">📱 ข้อมูลในเครื่อง</span></div>
+</header>
+<nav>
+  <button data-tab="scan" class="on">🔍 สแกน</button>
+  <button data-tab="sum">📋 สรุปบิล</button>
+  <button data-tab="up">⬆️ อัพโหลด</button>
+</nav>
+
+<main>
+  <!-- ===== สแกน ===== -->
+  <section id="tab-scan">
+    <div class="card">
+      <div class="scanbox">
+        <input type="search" id="scanInput" placeholder="สแกน / พิมพ์บาร์โค้ด หรือชื่อสินค้า" autocomplete="off" inputmode="search">
+        <button class="btn" id="camBtn" title="เปิดกล้อง">📷</button>
+      </div>
+      <div id="reader"></div>
+      <div class="switch"><input type="checkbox" id="autoChk"><label for="autoChk" style="margin:0;font-weight:500">ติ๊ก "เช็คแล้ว" อัตโนมัติเมื่อพบตำแหน่งเดียว</label></div>
+      <div class="hint">รองรับบาร์โค้ดลัง / แพ็ค / ชิ้น · ใช้ปืนสแกนหรือกล้องมือถือได้ · พิมพ์ชื่อหรือรหัสสินค้าก็ค้นได้</div>
+      <div id="results"></div>
+    </div>
+    <div class="card">
+      <h2>ประวัติการสแกนล่าสุด</h2>
+      <div class="hist" id="hist"><div>ยังไม่มีการสแกน</div></div>
+    </div>
+  </section>
+
+  <!-- ===== สรุปบิล ===== -->
+  <section id="tab-sum" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b id="sumTitle">ความคืบหน้า</b></div>
+        <div style="text-align:right;flex:0 0 auto"><b id="sumPct">0%</b></div>
+      </div>
+      <div class="prog"><div id="sumBar"></div></div>
+      <div class="row" style="margin-top:8px">
+        <label class="switch" style="margin:0"><input type="checkbox" id="onlyPending"> แสดงเฉพาะที่ยังไม่เช็ค</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sec" id="refreshBtn">🔄 อัพเดทข้อมูลลงเครื่อง</button>
+        <button class="btn danger" id="resetBtn">ล้างสถานะเช็ค</button>
+      </div>
+    </div>
+    <div id="sets"></div>
+  </section>
+
+  <!-- ===== อัพโหลด ===== -->
+  <section id="tab-up" class="hide">
+    <div class="card">
+      <h2>⚙️ ตั้งค่า API (ทำครั้งเดียวต่อเครื่อง)</h2>
+      <label for="apiUrl">Apps Script Web App URL (ลงท้าย /exec)</label>
+      <input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/xxxx/exec" autocomplete="off">
+      <label for="pin">PIN อัพโหลด (ถ้าตั้งไว้ใน Script properties)</label>
+      <input type="text" id="pin" placeholder="เว้นว่างได้ถ้าไม่ได้ตั้ง PIN" autocomplete="off" inputmode="numeric">
+      <div class="row" style="margin-top:10px">
+        <button class="btn sec" id="saveApi">💾 บันทึกและทดสอบการเชื่อมต่อ</button>
+      </div>
+      <div class="hint" id="apiInfo"></div>
+    </div>
+    <div class="card">
+      <h2>อัพโหลดข้อมูลบิล (ข้อมูลเก่าจะถูกลบทันที)</h2>
+      <label>1) เลือกไฟล์ Excel (ชีต Data-2026)</label>
+      <input type="file" id="file" accept=".xlsx,.xls,.xlsm">
+      <div class="hint" id="fileInfo"></div>
+      <label for="upStore">2) รหัสร้าน *</label>
+      <input type="text" id="upStore" list="storeList" placeholder="เช่น 78600" autocomplete="off">
+      <datalist id="storeList"></datalist>
+      <label for="upDate">3) วันที่บิล *</label>
+      <input type="date" id="upDate">
+      <div class="hint" id="dateHint"></div>
+      <div class="preview" id="preview"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="upBtn" disabled>⬆️ อัพโหลดและแทนที่ข้อมูลเดิม</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+var APP_VERSION = 'v1.3.0';
+/* ===== ตั้งค่า: วาง URL ของ Apps Script Web App (ลงท้าย /exec) ตรงนี้ =====
+   หรือเว้นว่างไว้ แล้วกรอกในแท็บ "อัพโหลด" → ช่อง "ตั้งค่า API" (จำไว้ในเครื่อง) */
+var DEFAULT_API_URL = '';
+function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function apiUrl(){ return lsGet('billcheck_api') || DEFAULT_API_URL; }
+var STATE = { meta:null, rows:[], index:{}, codeIndex:{}, sets:[] };
+// คอลัมน์ของ rows ที่ได้จากเซิร์ฟเวอร์
+var C = { SET:0, BILL:1, LINE:2, CODE:3, BC_CS:4, BC_PK:5, BC_PC:6, NAME:7, PACK:8, CASES:9, PCS:10, TOTAL:11, CHK:12, TIME:13 };
+var XL = { wb:null, rows:[], col:{}, names:{} }; // ข้อมูลจากไฟล์ Excel ที่เลือก (ฝั่งเครื่อง)
+
+/* ---------- ทั่วไป ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function toast(msg, ms){ var t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){t.style.display='none';}, ms||2500); }
+function num(v){ var n=Number(String(v).replace(/,/g,'')); return isNaN(n)?0:n; }
+function normBc(v){ return String(v==null?'':v).replace(/\D/g,'').replace(/^0+/,''); }
+function thDate(ymd){ if(!ymd) return ''; var p=String(ymd).split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : ymd; }
+function qtyText(r){
+  var cs=num(r[C.CASES]), pc=num(r[C.PCS]), parts=[];
+  if(cs) parts.push(cs+' ลัง');
+  if(pc) parts.push(pc+' ชิ้น');
+  return parts.length ? parts.join(' + ') : '0';
+}
+var audioCtx=null;
+function beep(ok){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value = ok ? 1200 : 220; o.type = ok ? 'sine' : 'square';
+    g.gain.value=0.15; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (ok?0.12:0.45));
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate(ok?60:[150,80,150]);
+}
+/** เรียก API ของ Apps Script — GET สำหรับอ่าน, POST (text/plain) สำหรับเขียน */
+function call(fn){
+  var args=[].slice.call(arguments,1), url=apiUrl();
+  if(!url) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า API URL (แท็บ อัพโหลด → ตั้งค่า API)'));
+  var req;
+  if(fn==='getData' || fn==='getMeta'){
+    req=fetch(url+(url.indexOf('?')>=0?'&':'?')+'action='+fn+'&t='+Date.now());
+  }else{
+    var body={action:fn, pin:lsGet('billcheck_pin')};
+    if(fn==='uploadData') body.payload=args[0];
+    if(fn==='resetChecks') body.uploadId=args[0];
+    if(fn==='setCheckedBatch'){ body.uploadId=args[0]; body.items=args[1]; }
+    if(fn==='setChecked'){ body.uploadId=args[0]; body.rowIndex=args[1]; body.bill=args[2]; body.line=args[3]; body.checked=args[4]; }
+    req=fetch(url,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  }
+  return req.then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){ if(d && d.error) throw new Error(d.error); return d; });
+}
+
+/* ---------- แท็บ ---------- */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b);});
+    ['scan','sum','up'].forEach(function(t){ $('tab-'+t).classList.toggle('hide', t!==b.dataset.tab); });
+    if(b.dataset.tab==='scan') $('scanInput').focus();
+    if(b.dataset.tab==='sum') renderSets();
+    if(b.dataset.tab!=='scan') stopCam();
+  };
+});
+
+/* ---------- โหลดข้อมูลจากเซิร์ฟเวอร์ ---------- */
+function applyData(d){
+  STATE.meta=d.meta; STATE.rows=d.rows||[];
+  if(d.version && d.version!==APP_VERSION) toast('เวอร์ชันบนเซิร์ฟเวอร์คือ '+d.version+' กรุณารีเฟรชหน้า', 5000);
+  saveCache();
+  buildIndex();
+  if(!STATE.meta){
+    $('storeinfo').textContent='ยังไม่มีข้อมูล — ไปที่แท็บ "อัพโหลด"';
+  }else{
+    var m=STATE.meta;
+    $('storeinfo').textContent='ร้าน '+m.storeCode+(m.storeName?' '+m.storeName:'')+' · วันที่บิล '+thDate(m.billDate)+' · '+STATE.sets.length+' ชุดบิล · '+STATE.rows.length+' รายการ';
+  }
+  renderSets();
+}
+/* ================== ข้อมูลในเครื่อง (มือถือ) ==================
+ * - เปิดแอป: แสดงข้อมูลจากเครื่องทันที (ไม่ต้องรอ Google Sheet)
+ * - เบื้องหลัง: ถามแค่ "รอบข้อมูล" (getMeta ขนาดเล็กมาก) ถ้ามีการอัพโหลดรอบใหม่ จึงดาวน์โหลดใหม่ทั้งชุด
+ * - กดเช็ค: บันทึกในเครื่องทันที แล้วเข้าคิวส่งขึ้น Sheet (รวมหลายรายการส่งครั้งเดียว)
+ * - ไม่มีสัญญาณ: เช็คต่อได้ คิวจะถูกส่งเองเมื่อกลับมาออนไลน์
+ */
+var CACHE_KEY='billcheck_cache', QUEUE_KEY='billcheck_queue';
+var SYNC={queue:[], timer:null, busy:false};
+function cacheGet(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function cacheSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ toast('พื้นที่ในเครื่องเต็ม บันทึกไม่ได้', 4000); return false; } }
+function saveCache(){ cacheSet(CACHE_KEY, {meta:STATE.meta, rows:STATE.rows, savedAt:Date.now()}); }
+function saveQueue(){ cacheSet(QUEUE_KEY, SYNC.queue); }
+function setSync(txt, cls){ var el=$('sync'); el.textContent=txt; el.className='sync'+(cls?' '+cls:''); }
+function showSync(){
+  if(!STATE.meta){ setSync('📱 ยังไม่มีข้อมูลในเครื่อง'); return; }
+  var n=SYNC.queue.length;
+  if(n) setSync('⏳ รอส่งขึ้นระบบ '+n+' รายการ'+(navigator.onLine?'':' (ออฟไลน์)'), 'pending');
+  else setSync('📱 ข้อมูลในเครื่อง · ซิงค์แล้ว');
+}
+
+/** วางผลเช็คที่ยังไม่ได้ส่ง ทับข้อมูลจากเซิร์ฟเวอร์ (กันผลเช็คในเครื่องหาย) */
+function overlayQueue(d){
+  if(!d.meta) return d;
+  SYNC.queue.forEach(function(q){
+    var r=d.rows[q.rowIndex];
+    if(q.uploadId===d.meta.uploadId && r && String(r[C.BILL])===String(q.bill)){ r[C.CHK]=q.checked?'Y':''; r[C.TIME]=q.time; }
+  });
+  return d;
+}
+/** ถ้ารอบข้อมูลเปลี่ยน → ทิ้งคิวของรอบเก่า */
+function dropStaleQueue(uploadId){
+  var before=SYNC.queue.length;
+  SYNC.queue=SYNC.queue.filter(function(q){ return q.uploadId===uploadId; });
+  if(before!==SYNC.queue.length){ saveQueue(); toast('ข้อมูลถูกอัพโหลดรอบใหม่ — ผลเช็คของรอบเก่าที่ยังไม่ได้ส่ง '+(before-SYNC.queue.length)+' รายการถูกยกเลิก', 6000); }
+}
+
+/** ดาวน์โหลดข้อมูลทั้งชุดจาก Google Sheet ลงเครื่อง (รวมผลเช็คจากเครื่องอื่น) */
+function loadData(){
+  STATE.loadOk=false;
+  setSync('🔄 กำลังอัพเดทข้อมูลลงเครื่อง...');
+  return flushQueue().then(function(){ return call('getData'); }).then(function(d){
+    STATE.loadOk=true;
+    if(d.meta) dropStaleQueue(d.meta.uploadId); else { SYNC.queue=[]; saveQueue(); }
+    applyData(overlayQueue(d));
+    showSync();
+  }).catch(function(e){ toast('อัพเดทข้อมูลไม่สำเร็จ: '+e.message, 5000); setSync('⚠️ ใช้ข้อมูลในเครื่อง (อัพเดทไม่ได้)','err'); });
+}
+
+/** เปิดแอป: ใช้ข้อมูลในเครื่องก่อน แล้วเช็คเบื้องหลังว่ามีรอบใหม่หรือไม่ */
+function startFromCache(){
+  SYNC.queue=cacheGet(QUEUE_KEY)||[];
+  var c=cacheGet(CACHE_KEY);
+  if(c && c.meta){ applyData({meta:c.meta, rows:c.rows}); showSync(); }
+  if(!apiUrl()) return Promise.resolve();
+  if(!navigator.onLine) { showSync(); return Promise.resolve(); }
+  return call('getMeta').then(function(m){
+    if(m.version && m.version!==APP_VERSION) toast('เวอร์ชันบนเซิร์ฟเวอร์คือ '+m.version+' กรุณารีเฟรชหน้า', 5000);
+    var localId=STATE.meta?STATE.meta.uploadId:'', srvId=m.meta?m.meta.uploadId:'';
+    if(srvId!==localId) return loadData();   // มีการอัพโหลดรอบใหม่ → ดาวน์โหลดใหม่
+    return flushQueue();                        // รอบเดิม → แค่ส่งผลเช็คที่ค้าง
+  }).catch(function(){ showSync(); });
+}
+
+/** ส่งคิวผลเช็คขึ้น Google Sheet ครั้งเดียวหลายรายการ */
+function queueCheck(i){
+  var r=STATE.rows[i];
+  SYNC.queue=SYNC.queue.filter(function(q){ return !(q.uploadId===STATE.meta.uploadId && q.rowIndex===i); });
+  SYNC.queue.push({uploadId:STATE.meta.uploadId, rowIndex:i, bill:r[C.BILL], line:r[C.LINE], checked:r[C.CHK]==='Y', time:r[C.TIME]});
+  saveQueue(); showSync();
+  clearTimeout(SYNC.timer); SYNC.timer=setTimeout(flushQueue, 1500); // รอ 1.5 วิ รวมหลายรายการ
+}
+function flushQueue(){
+  if(SYNC.busy || !SYNC.queue.length || !apiUrl() || !navigator.onLine){ showSync(); return Promise.resolve(); }
+  SYNC.busy=true;
+  var batch=SYNC.queue.slice(0,200), uid=batch[0].uploadId;
+  batch=batch.filter(function(q){ return q.uploadId===uid; });
+  return call('setCheckedBatch', uid, batch).then(function(res){
+    if(res.stale){ SYNC.queue=SYNC.queue.filter(function(q){ return q.uploadId!==uid; }); saveQueue(); SYNC.reload=true; return; }
+    SYNC.queue=SYNC.queue.filter(function(q){ return batch.indexOf(q)<0; });
+    saveQueue();
+  }).catch(function(){ /* ส่งไม่ได้ → เก็บคิวไว้ส่งรอบหน้า */ })
+  .then(function(){ SYNC.busy=false; showSync();
+    if(SYNC.reload){ SYNC.reload=false; toast('มีการอัพโหลดข้อมูลรอบใหม่ — กำลังดาวน์โหลดลงเครื่อง', 5000); return loadData(); }
+    if(SYNC.queue.length && navigator.onLine) SYNC.timer=setTimeout(flushQueue, 5000); });
+}
+window.addEventListener('online', function(){ showSync(); flushQueue(); });
+window.addEventListener('offline', showSync);
+setInterval(flushQueue, 30000);
+
+/** สร้างดัชนีบาร์โค้ด → ตำแหน่งในบิล (ค้นหาในเครื่อง เร็วทันที) */
+function buildIndex(){
+  var idx={}, cidx={}, sets={};
+  STATE.rows.forEach(function(r,i){
+    [[C.BC_CS,'ลัง'],[C.BC_PK,'แพ็ค'],[C.BC_PC,'ชิ้น']].forEach(function(p){
+      var k=normBc(r[p[0]]); if(!k) return;
+      (idx[k]=idx[k]||[]).push({i:i,type:p[1]});
+    });
+    var ck=String(r[C.CODE]).trim(); if(ck) (cidx[ck]=cidx[ck]||[]).push({i:i,type:'รหัสสินค้า'});
+    var s=r[C.SET]; if(!sets[s]) sets[s]={no:Number(s), bill:r[C.BILL], items:[]};
+    sets[s].items.push(i);
+  });
+  STATE.index=idx; STATE.codeIndex=cidx;
+  STATE.sets=Object.keys(sets).map(function(k){return sets[k];}).sort(function(a,b){return a.no-b.no;});
+}
+
+/* ---------- สแกน ---------- */
+var lastScan={code:'',t:0};
+$('scanInput').addEventListener('keydown', function(e){
+  if(e.key==='Enter'){ e.preventDefault(); doScan(this.value); this.value=''; }
+});
+function findMatches(q){
+  q=String(q||'').trim(); if(!q) return {q:q,list:[]};
+  var k=normBc(q), list=[];
+  if(/^\d+$/.test(q)){
+    list = (STATE.index[k]||[]).slice();
+    if(!list.length) list=(STATE.codeIndex[q]||[]).slice();
+  }
+  if(!list.length && q.length>=2){
+    var ql=q.toLowerCase();
+    STATE.rows.forEach(function(r,i){
+      if(String(r[C.NAME]).toLowerCase().indexOf(ql)>=0 || String(r[C.CODE]).indexOf(q)===0) list.push({i:i,type:'ค้นชื่อ'});
+    });
+  }
+  // ยังไม่เช็คขึ้นก่อน แล้วเรียงตามชุดที่/รายการที่
+  list.sort(function(a,b){
+    var ra=STATE.rows[a.i], rb=STATE.rows[b.i];
+    var ca=ra[C.CHK]==='Y'?1:0, cb=rb[C.CHK]==='Y'?1:0;
+    return ca-cb || num(ra[C.SET])-num(rb[C.SET]) || num(ra[C.LINE])-num(rb[C.LINE]);
+  });
+  return {q:q,list:list};
+}
+function doScan(raw){
+  var q=String(raw||'').trim(); if(!q) return;
+  if(!STATE.meta){ toast('ยังไม่มีข้อมูล กรุณาอัพโหลดก่อน'); return; }
+  var m=findMatches(q), box=$('results');
+  addHist(q, m.list);
+  if(!m.list.length){
+    beep(false);
+    box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้</div>';
+    return;
+  }
+  beep(true);
+  var html='';
+  if(m.list.length>1) html+='<div class="multi">⚠️ พบ '+m.list.length+' ตำแหน่ง (สินค้านี้อยู่หลายบิล/หลายรายการ)</div>';
+  m.list.slice(0,30).forEach(function(x){ html+=resultCard(x); });
+  if(m.list.length>30) html+='<div class="hint">แสดง 30 รายการแรก — พิมพ์ให้เจาะจงขึ้น</div>';
+  box.innerHTML=html;
+  if($('autoChk').checked && m.list.length===1 && STATE.rows[m.list[0].i][C.CHK]!=='Y') toggleCheck(m.list[0].i, true);
+}
+function resultCard(x){
+  var r=STATE.rows[x.i], done=r[C.CHK]==='Y';
+  return '<div class="result'+(done?' done':'')+'" id="res-'+x.i+'">'+
+    '<div class="loc">'+
+      '<div class="box"><small>บิลชุดที่</small><b>'+esc(r[C.SET])+'</b></div>'+
+      '<div class="box"><small>รายการที่</small><b>'+esc(r[C.LINE])+'</b></div>'+
+      '<div class="box qty"><small>จำนวน</small><b style="font-size:18px">'+esc(qtyText(r))+'</b></div>'+
+      '<div class="box bill"><small>เลขที่บิล</small><b>'+esc(r[C.BILL])+'</b></div>'+
+    '</div>'+
+    '<div class="pname">'+esc(r[C.NAME])+'</div>'+
+    '<div class="meta">รหัส '+esc(r[C.CODE])+' · Pack '+esc(r[C.PACK])+' · รวม '+esc(r[C.TOTAL])+' ชิ้น <span class="tag">สแกน: '+esc(x.type)+'</span>'+(done?' <span class="tag ok">เช็คแล้ว '+esc(r[C.TIME])+'</span>':'')+'</div>'+
+    '<button class="btn chk'+(done?' done':' sec')+'" onclick="toggleCheck('+x.i+', '+(!done)+')">'+(done?'✅ เช็คแล้ว (แตะเพื่อยกเลิก)':'☐ กดเพื่อเช็คแล้ว')+'</button>'+
+  '</div>';
+}
+function addHist(q,list){
+  var h=$('hist'); if(h.firstChild && h.firstChild.textContent==='ยังไม่มีการสแกน') h.innerHTML='';
+  var t=new Date().toTimeString().slice(0,8), txt;
+  if(!list.length) txt='❌ '+esc(q)+' — ไม่พบ';
+  else { var r=STATE.rows[list[0].i]; txt='✔ '+esc(q)+' → ชุด '+esc(r[C.SET])+' รายการ '+esc(r[C.LINE])+' · '+esc(r[C.NAME])+(list.length>1?' (+'+(list.length-1)+' ตำแหน่ง)':''); }
+  var d=document.createElement('div'); d.innerHTML='<b>'+t+'</b> '+txt; h.insertBefore(d,h.firstChild);
+  while(h.children.length>20) h.removeChild(h.lastChild);
+}
+
+/* ---------- เช็คแล้ว ---------- */
+function toggleCheck(i, checked){
+  var r=STATE.rows[i];
+  r[C.CHK]=checked?'Y':''; r[C.TIME]=checked?new Date().toTimeString().slice(0,8):'';
+  saveCache();        // บันทึกในเครื่องทันที
+  refreshViews(i);
+  queueCheck(i);      // ส่งขึ้น Google Sheet เบื้องหลัง
+}
+function refreshViews(i){
+  var el=$('res-'+i);
+  if(el){ var tmp=document.createElement('div'); var t=el.querySelector('.tag'); tmp.innerHTML=resultCard({i:i,type:t?t.textContent.replace('สแกน: ',''):''}); el.replaceWith(tmp.firstChild); }
+  if(!$('tab-sum').classList.contains('hide')) renderSets(true);
+}
+
+/* ---------- สรุปบิล ---------- */
+var openSets={};
+function renderSets(keep){
+  var wrap=$('sets');
+  if(!STATE.meta){ wrap.innerHTML='<div class="empty">ยังไม่มีข้อมูล</div>'; $('sumPct').textContent='0%'; $('sumBar').style.width='0'; return; }
+  var only=$('onlyPending').checked, total=STATE.rows.length, done=0, html='';
+  STATE.rows.forEach(function(r){ if(r[C.CHK]==='Y') done++; });
+  var pct= total? Math.round(done*100/total):0;
+  $('sumTitle').textContent='เช็คแล้ว '+done+' / '+total+' รายการ';
+  $('sumPct').textContent=pct+'%'; $('sumBar').style.width=pct+'%';
+  STATE.sets.forEach(function(s){
+    var d=0, cs=0, pc=0;
+    s.items.forEach(function(i){ var r=STATE.rows[i]; if(r[C.CHK]==='Y') d++; cs+=num(r[C.CASES]); pc+=num(r[C.PCS]); });
+    var full=d===s.items.length;
+    if(only && full) return;
+    var rowsHtml='';
+    if(openSets[s.no]){
+      rowsHtml='<table><tr><th class="c">✓</th><th class="c">ที่</th><th>สินค้า</th><th class="c">จำนวน</th></tr>';
+      s.items.forEach(function(i){
+        var r=STATE.rows[i], ok=r[C.CHK]==='Y';
+        if(only && ok) return;
+        rowsHtml+='<tr class="'+(ok?'done':'')+'"><td class="c"><input type="checkbox" '+(ok?'checked':'')+' onchange="toggleCheck('+i+',this.checked)"></td>'+
+          '<td class="c">'+esc(r[C.LINE])+'</td><td>'+esc(r[C.NAME])+'<div class="meta">'+esc(r[C.CODE])+(ok&&r[C.TIME]?' · '+esc(r[C.TIME]):'')+'</div></td>'+
+          '<td class="c">'+esc(qtyText(r))+'</td></tr>';
+      });
+      rowsHtml+='</table>';
+    }
+    html+='<div class="set'+(full?' full':'')+'"><div class="sethead" onclick="openSets['+s.no+']=!openSets['+s.no+'];renderSets(true)">'+
+      '<div class="setno">'+s.no+'</div>'+
+      '<div class="info"><b>'+esc(s.bill)+'</b><div class="meta">'+s.items.length+' รายการ · '+cs+' ลัง'+(pc?' + '+pc+' ชิ้น':'')+'</div></div>'+
+      '<div class="cnt">'+(full?'✅ ':'')+d+'/'+s.items.length+'</div></div>'+rowsHtml+'</div>';
+  });
+  wrap.innerHTML = html || '<div class="empty">เช็คครบทุกรายการแล้ว 🎉</div>';
+}
+$('onlyPending').onchange=function(){ renderSets(true); };
+$('refreshBtn').onclick=function(){ loadData().then(function(){ if(STATE.loadOk) toast('อัพเดทข้อมูลลงเครื่องแล้ว (รวมผลเช็คจากเครื่องอื่น)'); }); };
+$('resetBtn').onclick=function(){
+  if(!STATE.meta) return;
+  if(!confirm('ล้างสถานะ "เช็คแล้ว" ทั้งหมดของรอบนี้?')) return;
+  SYNC.queue=SYNC.queue.filter(function(q){ return q.uploadId!==STATE.meta.uploadId; }); saveQueue();
+  call('resetChecks', STATE.meta.uploadId).then(function(res){ if(!res.ok) toast(res.msg,4000); return loadData(); })
+    .catch(function(e){ toast('ล้างสถานะไม่สำเร็จ: '+e.message, 4000); });
+};
+
+/* ---------- กล้อง ---------- */
+var cam=null;
+$('camBtn').onclick=function(){ cam ? stopCam() : startCam(); };
+/* อ่านเฉพาะบาร์โค้ดสินค้า EAN-13 / EAN-8 / UPC-A / UPC-E / ITF-14 (ไม่อ่าน QR, Code 39, Code 128)
+   ตัวถอดรหัสลองน้อยแบบลง → เร็วขึ้น และตรวจเลขท้ายก่อนรับค่า กันอ่านเพี้ยน */
+function gtinCheck(s){
+  var sum=0; for(var i=s.length-2,w=3;i>=0;i--,w=(w===3?1:3)) sum+=Number(s[i])*w;
+  return (10-(sum%10))%10===Number(s[s.length-1]);
+}
+function isValidGtin(code, fmt){
+  var s=String(code||'').trim(); if(!/^\d+$/.test(s)) return false;
+  fmt=String(fmt||'').toUpperCase();
+  if(fmt==='UPC_E') return s.length===8||s.length===6;          // ตัวถอดรหัสตรวจให้แล้ว
+  if(fmt==='ITF')   return s.length===14 && gtinCheck(s);        // ITF มักอ่านได้เศษ → บังคับ 14 หลัก
+  if(fmt==='EAN_8') return s.length===8 && gtinCheck(s);
+  if(fmt==='UPC_A') return s.length===12 && gtinCheck(s);
+  if(fmt==='EAN_13')return s.length===13 && gtinCheck(s);
+  return [8,12,13,14].indexOf(s.length)>=0 && gtinCheck(s);
+}
+function startCam(){
+  if(typeof Html5Qrcode==='undefined'){ toast('โหลดตัวสแกนกล้องไม่สำเร็จ'); return; }
+  $('reader').style.display='block';
+  var F=Html5QrcodeSupportedFormats;
+  cam=new Html5Qrcode('reader',{
+    formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF],
+    experimentalFeatures:{useBarCodeDetectorIfSupported:true},   // ใช้ตัวอ่านในเครื่อง (Android Chrome) ถ้ามี
+    verbose:false
+  });
+  cam.start({facingMode:'environment'},{
+    fps:15,
+    qrbox:function(w,h){ var bw=Math.floor(w*0.85); return {width:bw,height:Math.max(80,Math.floor(bw*0.4))}; }
+  }, function(code, res){
+    var fmt=res&&res.result&&res.result.format?res.result.format.formatName:'';
+    if(!isValidGtin(code, fmt)) return;                             // ทิ้งผลอ่านเพี้ยน
+    var now=Date.now();
+    if(code===lastScan.code && now-lastScan.t<2500) return;        // กันสแกนซ้ำรัว ๆ
+    lastScan={code:code,t:now};
+    doScan(code);
+  }, function(){}).then(function(){ $('camBtn').textContent='⏹'; })
+  .catch(function(e){ toast('เปิดกล้องไม่ได้: '+e, 5000); stopCam(); });
+}
+function stopCam(){
+  if(!cam){ $('reader').style.display='none'; return; }
+  var c=cam; cam=null;
+  c.stop().catch(function(){}).then(function(){ try{c.clear();}catch(e){} $('reader').style.display='none'; $('camBtn').textContent='📷'; });
+}
+
+/* ---------- อัพโหลด: อ่าน Excel ในเครื่อง แล้วกรองเฉพาะร้าน+วันที่ ---------- */
+var NEED = { date:'วันที่บิล', bill:'เลขที่บิล', store:'รหัสร้าน', sname:'ชื่อร้าน', line:'ลำดับ', code:'รหัสสินค้า',
+  bcCs:'บาร์-ลัง', bcPk:'บาร์-แพ็ค', bcPc:'บาร์-ชิ้น', name:'รายการสินค้า', pack:'Pack size', cases:'ขาย-หีบ', pcs:'ขาย-ชิ้น', total:'ชิ้น(รวม)' };
+function hnorm(s){ return String(s==null?'':s).replace(/\s+/g,'').toLowerCase(); }
+/** แปลงค่าวันที่ทุกแบบเป็น yyyy-mm-dd (รองรับเลข serial ของ Excel, Date, 10/12/2026, 10/12/2569, 2026-12-10) */
+function toYMD(v){
+  if(v===''||v==null) return '';
+  var d;
+  if(typeof v==='number'){ d=new Date(Math.round((v-25569)*86400000)); return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2); }
+  if(v instanceof Date){ return v.getFullYear()+'-'+('0'+(v.getMonth()+1)).slice(-2)+'-'+('0'+v.getDate()).slice(-2); }
+  var s=String(v).trim(), m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  if((m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))){ var y=Number(m[3]); if(y>2400) y-=543; return y+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2); }
+  return s;
+}
+function cellStr(v){
+  if(v==null) return '';
+  if(typeof v==='number') return Number.isInteger(v)? String(v) : String(Math.round(v));
+  return String(v).trim();
+}
+$('file').onchange=function(){
+  var f=this.files[0]; if(!f) return;
+  $('fileInfo').textContent='กำลังอ่านไฟล์...'; $('upBtn').disabled=true;
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var wb=XLSX.read(new Uint8Array(fr.result),{type:'array'});
+      var names=wb.SheetNames.slice().sort(function(a,b){ return (/data/i.test(b)?1:0)-(/data/i.test(a)?1:0); });
+      var found=null;
+      for(var s=0;s<names.length && !found;s++){
+        var aoa=XLSX.utils.sheet_to_json(wb.Sheets[names[s]],{header:1,raw:true,defval:''});
+        for(var h=0;h<Math.min(10,aoa.length);h++){
+          var hdr=aoa[h].map(hnorm);
+          if(hdr.indexOf(hnorm(NEED.bill))>=0 && hdr.indexOf(hnorm(NEED.store))>=0 && hdr.indexOf(hnorm(NEED.bcPc))>=0){
+            var col={}; Object.keys(NEED).forEach(function(k){ col[k]=hdr.indexOf(hnorm(NEED[k])); });
+            found={sheet:names[s], rows:aoa.slice(h+1), col:col}; break;
+          }
+        }
+      }
+      if(!found) throw new Error('ไม่พบชีตที่มีหัวคอลัมน์ "เลขที่บิล / รหัสร้าน / บาร์-ชิ้น"');
+      XL.rows=found.rows.filter(function(r){ return cellStr(r[found.col.bill]); }); XL.col=found.col;
+      // ชื่อร้านจากชีต รหัสร้านค้า (ถ้ามี) + จากข้อมูลบิล
+      XL.names={};
+      XL.rows.forEach(function(r){ var c=cellStr(r[XL.col.store]); if(c && !XL.names[c]) XL.names[c]=cellStr(r[XL.col.sname]); });
+      if(wb.Sheets['รหัสร้านค้า']) XLSX.utils.sheet_to_json(wb.Sheets['รหัสร้านค้า'],{header:1,defval:''}).slice(1).forEach(function(r){ var c=cellStr(r[0]); if(c) XL.names[c]=XL.names[c]||cellStr(r[1]); });
+      var dl=''; Object.keys(XL.names).sort().forEach(function(c){ dl+='<option value="'+esc(c)+'">'+esc(XL.names[c])+'</option>'; });
+      $('storeList').innerHTML=dl;
+      $('fileInfo').textContent='อ่านแล้ว: ชีต "'+found.sheet+'" · '+XL.rows.length.toLocaleString()+' แถว · '+Object.keys(XL.names).length+' ร้าน';
+      updatePreview();
+    }catch(e){ $('fileInfo').textContent='❌ '+e.message; XL.rows=[]; }
+  };
+  fr.readAsArrayBuffer(f);
+};
+$('upStore').oninput=updatePreview; $('upDate').onchange=updatePreview;
+
+/** กรองข้อมูลตามร้าน+วันที่ เรียงเลขที่บิลน้อย→มาก แล้วกำหนด "ชุดที่" 1,2,3... */
+function buildUpload(){
+  var store=$('upStore').value.trim(), date=$('upDate').value, c=XL.col;
+  if(!XL.rows.length || !store) return {rows:[], dates:[]};
+  var ofStore=XL.rows.filter(function(r){ return cellStr(r[c.store])===store; });
+  var dates={}; ofStore.forEach(function(r){ dates[toYMD(r[c.date])]=true; });
+  // ข้ามแถวหมายเหตุ (เช่น "แนบใบลดหนี้") ที่ไม่มีรหัสสินค้าและไม่มีบาร์โค้ด
+  var sel=ofStore.filter(function(r){ return toYMD(r[c.date])===date &&
+    (cellStr(r[c.code]) || cellStr(r[c.bcCs]) || cellStr(r[c.bcPc]) || (c.bcPk>=0 && cellStr(r[c.bcPk]))); });
+  var bills=[]; sel.forEach(function(r){ var b=cellStr(r[c.bill]); if(bills.indexOf(b)<0) bills.push(b); });
+  bills.sort(function(a,b){ return a.localeCompare(b,undefined,{numeric:true}); });
+  var setNo={}; bills.forEach(function(b,i){ setNo[b]=i+1; });
+  var out=sel.map(function(r){
+    var pack=num(r[c.pack]), cs=num(r[c.cases]), pc=num(r[c.pcs]);
+    var total = c.total>=0 && r[c.total]!=='' ? num(r[c.total]) : cs*pack+pc;
+    return [setNo[cellStr(r[c.bill])], cellStr(r[c.bill]), num(r[c.line]), cellStr(r[c.code]),
+      cellStr(r[c.bcCs]), c.bcPk>=0?cellStr(r[c.bcPk]):'', cellStr(r[c.bcPc]), cellStr(r[c.name]), pack, cs, pc, total];
+  });
+  out.sort(function(a,b){ return a[0]-b[0] || a[2]-b[2]; });
+  return {rows:out, bills:bills, dates:Object.keys(dates).sort().reverse(), store:store, date:date};
+}
+function updatePreview(){
+  var p=$('preview'), b=buildUpload(), store=$('upStore').value.trim();
+  $('dateHint').textContent = store && b.dates.length ? 'วันที่บิลที่มีของร้านนี้: '+b.dates.slice(0,8).map(thDate).join(', ')+(b.dates.length>8?' ...':'') : (store && XL.rows.length ? 'ไม่พบรหัสร้านนี้ในไฟล์' : '');
+  if(!b.rows.length){ p.style.display = (store && $('upDate').value && XL.rows.length) ? 'block':'none'; p.innerHTML='ไม่พบรายการของร้าน '+esc(store)+' วันที่ '+thDate($('upDate').value); $('upBtn').disabled=true; return; }
+  var list=b.bills.map(function(x,i){ var n=b.rows.filter(function(r){return r[1]===x;}).length; return 'ชุดที่ <b>'+(i+1)+'</b> = '+esc(x)+' ('+n+' รายการ)'; });
+  p.innerHTML='<b>ร้าน '+esc(store)+' '+esc(XL.names[store]||'')+'</b> · วันที่ '+thDate(b.date)+'<br>'+b.bills.length+' บิล · '+b.rows.length+' รายการ<hr style="border:0;border-top:1px solid var(--line)">'+list.join('<br>');
+  p.style.display='block'; $('upBtn').disabled=false;
+}
+$('upBtn').onclick=function(){
+  var b=buildUpload(); if(!b.rows.length) return;
+  if(STATE.meta && !confirm('ข้อมูลเดิม (ร้าน '+STATE.meta.storeCode+' วันที่ '+thDate(STATE.meta.billDate)+') และสถานะเช็คทั้งหมดจะถูกลบ ต้องการอัพโหลดใหม่?')) return;
+  var btn=this; btn.disabled=true; btn.textContent='กำลังอัพโหลด...';
+  call('uploadData',{storeCode:b.store, storeName:XL.names[b.store]||'', billDate:b.date, rows:b.rows}).then(function(d){
+    SYNC.queue=[]; saveQueue(); applyData(d); showSync(); toast('อัพโหลดสำเร็จ '+b.bills.length+' บิล / '+b.rows.length+' รายการ', 3500);
+    document.querySelector('nav button[data-tab="sum"]').click();
+  }).catch(function(e){ toast('อัพโหลดไม่สำเร็จ: '+e.message, 5000); })
+  .then(function(){ btn.disabled=false; btn.textContent='⬆️ อัพโหลดและแทนที่ข้อมูลเดิม'; });
+};
+
+/* ---------- ตั้งค่า API ---------- */
+$('apiUrl').value=apiUrl(); $('pin').value=lsGet('billcheck_pin');
+$('saveApi').onclick=function(){
+  var u=$('apiUrl').value.trim();
+  if(u && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){ $('apiInfo').textContent='❌ URL ต้องเป็นของ script.google.com'; return; }
+  lsSet('billcheck_api',u); lsSet('billcheck_pin',$('pin').value.trim());
+  $('apiInfo').textContent='กำลังทดสอบ...';
+  loadData().then(function(){ $('apiInfo').textContent = STATE.loadOk ? '✅ เชื่อมต่อสำเร็จ' : '❌ เชื่อมต่อไม่ได้ — ตรวจ URL และการ Deploy (Who has access: Anyone)'; });
+};
+
+/* ---------- เริ่มต้น ---------- */
+startFromCache().then(function(){ $('scanInput').focus(); });
+// เก็บตัวหน้าเว็บไว้ในเครื่อง → เปิดได้เร็ว และเปิดได้แม้ไม่มีสัญญาณ
+if('serviceWorker' in navigator && location.protocol==='https:'){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+if(!apiUrl() && !STATE.meta){
+  $('storeinfo').textContent='ยังไม่ได้ตั้งค่า API — ไปที่แท็บ "อัพโหลด"';
+  document.querySelector('nav button[data-tab="up"]').click();
+}
+</script>
+</body>
+</html>

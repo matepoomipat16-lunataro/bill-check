@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ทดสอบระบบสแกนบาร์โค้ด v1.1.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="barcode-scanner.js"></script>
+<style>
+  :root{--bg:#eef5fc;--line:#cfe0f3;--pri:#1e5aa8;--pri2:#3b82c4;--soft:#dbeafe;--ok:#15803d;--oks:#dcfce7;--bad:#b91c1c;--bads:#fee2e2}
+  *{box-sizing:border-box} body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:#1c2b3a}
+  header{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+  header h1{font-size:18px;margin:0} .ver{font-size:12px;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px}
+  main{padding:12px;max-width:720px;margin:auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  .scanbox{display:flex;gap:8px} .scanbox input{flex:1;font:inherit;font-size:20px;padding:14px;border:1px solid var(--line);border-radius:8px}
+  .btn{border:0;border-radius:8px;background:var(--pri);color:#fff;font-size:22px;padding:0 16px;cursor:pointer}
+  #reader{display:none;margin-top:10px;border-radius:8px;overflow:hidden}
+  .res{margin-top:10px;padding:12px;border-radius:10px;border:2px solid var(--ok);background:var(--oks)}
+  .res.no{border-color:var(--bad);background:var(--bads);color:var(--bad);font-weight:600;text-align:center}
+  .hint{font-size:13px;color:#5d6f82;margin-top:6px} code{background:var(--soft);padding:1px 5px;border-radius:4px}
+  .log div{font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<header><h1>📷 ทดสอบระบบสแกนบาร์โค้ด</h1><span class="ver">v1.1.0</span></header>
+<main>
+  <div class="card">
+    <div class="scanbox">
+      <input id="scanInput" type="search" placeholder="ยิงปืนสแกน หรือพิมพ์แล้วกด Enter" autocomplete="off">
+      <button class="btn" id="torchBtn" title="ไฟฉาย">🔦</button>
+      <button class="btn" id="camBtn" title="กล้อง">📷</button>
+    </div>
+    <div id="reader"></div>
+    <div class="hint">อ่านเฉพาะ EAN-13 / EAN-8 / UPC / ITF-14 · ลองพิมพ์ <code>8851932495684</code> (ชิ้น) หรือ <code>18851932477465</code> (ลัง) แล้วกด Enter</div>
+    <div id="out"></div>
+  </div>
+  <div class="card"><b>บันทึกการสแกน</b><div class="log" id="log"></div></div>
+</main>
+<script>
+// ข้อมูลตัวอย่าง: [ชุดที่, เลขที่บิล, รายการที่, รหัส, บาร์ลัง, บาร์แพ็ค, บาร์ชิ้น, ชื่อ, ลัง, ชิ้น]
+var rows = [
+  [1,'TMU0900009436',1,'65643473','18851932477465','','8851932495684','เคลียร์แชม2อิน1ไอซ์คูสลิม6(2X350มล)',1,0],
+  [1,'TMU0900009436',3,'65739571','18851932402238','8851932395236','8851932395151','เคลียร์แชมพูผช คูล N55บ 16X3X140มล',0,15],
+  [2,'TMU0900009437',4,'65643473','18851932477465','','8851932495684','เคลียร์แชม2อิน1ไอซ์คูสลิม6(2X350มล)',2,0]
+];
+var idx = BarcodeScanner.buildIndex(rows, [[4,'ลัง'],[5,'แพ็ค'],[6,'ชิ้น']]);
+
+BarcodeScanner.init({
+  input:   document.getElementById('scanInput'),
+  camBtn:  document.getElementById('camBtn'),
+  reader:  document.getElementById('reader'),
+  torchBtn:document.getElementById('torchBtn'),
+  onScan: function(code, source){
+    var hits = BarcodeScanner.lookup(idx, code), out = document.getElementById('out');
+    BarcodeScanner.beep(hits.length > 0);
+    if(!hits.length){ out.innerHTML = '<div class="res no">❌ ไม่พบ '+code+'</div>'; }
+    else out.innerHTML = hits.map(function(h){
+      var r = rows[h.i];
+      return '<div class="res"><b style="font-size:22px">ชุดที่ '+r[0]+' · รายการที่ '+r[2]+'</b><br>บิล '+r[1]+
+        ' · จำนวน '+(r[8]?r[8]+' ลัง ':'')+(r[9]?r[9]+' ชิ้น':'')+'<br>'+r[7]+' <small>(สแกนบาร์'+h.type+')</small></div>';
+    }).join('');
+    var d = document.createElement('div');
+    d.textContent = new Date().toTimeString().slice(0,8)+' · '+source+' · '+code+' → '+(hits.length? hits.length+' ตำแหน่ง':'ไม่พบ');
+    var log = document.getElementById('log'); log.insertBefore(d, log.firstChild);
+  }
+});
+</script>
+</body>
+</html>
