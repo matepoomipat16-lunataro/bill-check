@@ -131,7 +131,7 @@
   <div class="hrow">
     <h1>📦 ระบบเช็คสินค้าตามบิล</h1>
     <span class="dot" id="syncDot" title="สถานะซิงค์"></span>
-    <span class="ver" id="ver">v1.6.0</span>
+    <span class="ver" id="ver">v1.6.1</span>
   </div>
   <div class="storeinfo" id="storeinfo">กำลังโหลดข้อมูล...</div>
   <div class="storeinfo" id="syncLine"><span id="sync" class="sync">📱 ข้อมูลในเครื่อง</span></div>
@@ -241,7 +241,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VERSION = 'v1.6.0';
+var APP_VERSION = 'v1.6.1';
 /* ===== ตั้งค่า: วาง URL ของ Apps Script Web App (ลงท้าย /exec) ตรงนี้ =====
    หรือเว้นว่างไว้ แล้วกรอกในแท็บ "อัพโหลด" → ช่อง "ตั้งค่า API" (จำไว้ในเครื่อง) */
 var DEFAULT_API_URL = '';
@@ -466,7 +466,7 @@ function doScan(raw, fromCam){
   if(fromCam){ showCamResult(q, m.list); return; }
   // ปืนสแกน / พิมพ์ (กล้องปิด): แสดงใต้ช่องค้นหาแบบเดิม
   var box=$('results');
-  if(!m.list.length){ box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้</div>'; return; }
+  if(!m.list.length){ box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้'+nearHtml(q,'pickNearGun')+'</div>'; return; }
   var html='';
   if(m.list.length>1) html+='<div class="multi">⚠️ พบ '+m.list.length+' ตำแหน่ง (สินค้านี้อยู่หลายบิล/หลายรายการ)</div>';
   m.list.slice(0,30).forEach(function(x){ html+=resultCard(x); });
@@ -504,13 +504,47 @@ function showCamResult(q, list){
   renderCamCard(sel, auto);
   if(auto) CR.timer=setTimeout(resumeCam, 1500);      // เช็คอัตโนมัติ → กลับไปสแกนเอง
 }
+/** หาบาร์ในบิลที่ต่างจากที่สแกนไม่เกิน 2 หลัก (กรณีกล้อง/ปืนอ่านผิด หรือพิมพ์ผิด) */
+function nearMatches(q){
+  var k=normBc(q), out=[];
+  if(k.length<7) return out;
+  Object.keys(STATE.index).forEach(function(key){
+    if(key.length!==k.length) return;
+    var d=0; for(var i=0;i<k.length && d<=2;i++) if(key[i]!==k[i]) d++;
+    if(d<=2) out.push({key:key,d:d});
+  });
+  out.sort(function(a,b){ return a.d-b.d; });
+  return out.slice(0,4);
+}
+function nearHtml(q, fn){
+  var nm=nearMatches(q); if(!nm.length) return '';
+  var h='<div style="margin-top:12px;font-size:14px;color:var(--text)">อาจหมายถึง:</div>';
+  nm.forEach(function(x){
+    var r=STATE.rows[STATE.index[x.key][0].i];
+    h+='<button class="btn sec" style="display:block;width:100%;margin-top:6px;text-align:left;font-size:14px" onclick="'+fn+'(\''+x.key+'\')">'+
+      esc(r[C.NAME])+'<div class="meta">'+esc(x.key)+' · ชุด '+esc(r[C.SET])+' รายการ '+esc(r[C.LINE])+'</div></button>';
+  });
+  return h;
+}
+function pickNearCam(key){ var m=findMatches(key); setCamLast(key, m.list); beep(true); showCamResult(key, m.list); }
+function pickNearGun(key){ doScan(key, false); }
 function renderNotFound(q){
   $('camResult').className='camresult nf';
   $('camResultBody').innerHTML='<div class="big">⚠️</div><div style="font-size:19px;font-weight:700;margin-top:8px">ไม่พบในบิลของร้านนี้</div>'+
-    '<div style="margin-top:2px">'+esc(q)+'</div><div style="font-size:13px;margin-top:12px">กลับไปสแกนอัตโนมัติใน 2 วินาที</div>';
-  $('crBtns').style.display='none';
+    '<div style="margin-top:2px">'+esc(q)+'</div>';
+  var near=nearHtml(q,'pickNearCam');
   $('camOther').classList.add('hide');
-  CR.timer=setTimeout(resumeCam, 2000);
+  if(near){
+    // มีสินค้าที่เลขใกล้เคียง → ไม่ปิดเอง ให้เลือก หรือกดสแกนต่อ
+    $('camResultBody').innerHTML+=near;
+    $('crBtns').style.display='';
+    $('crMain').innerHTML='📷 สแกนต่อ'; $('crMain').dataset.act='next';
+    $('crSec').innerHTML='ปิด'; $('crSec').dataset.act='next';
+  }else{
+    $('camResultBody').innerHTML+='<div style="font-size:13px;margin-top:12px">กลับไปสแกนอัตโนมัติใน 2 วินาที</div>';
+    $('crBtns').style.display='none';
+    CR.timer=setTimeout(resumeCam, 2000);
+  }
 }
 function renderCamCard(i, auto){
   CR.sel=i;
@@ -647,6 +681,7 @@ $('resetBtn').onclick=function(){
 
 /* ---------- กล้อง ---------- */
 var cam=null;
+var RD={code:'',n:0,t:0};   // ตัวนับการอ่านซ้ำเพื่อยืนยัน
 $('camBtn').onclick=function(){ cam ? stopCam() : startCam(); };
 $('camClose').onclick=stopCam;
 $('crClose').onclick=stopCam;
@@ -706,6 +741,15 @@ function startCam(){
     var fmt=res&&res.result&&res.result.format?res.result.format.formatName:'';
     if(!isValidGtin(code, fmt)) return;                             // ทิ้งผลอ่านเพี้ยน
     var now=Date.now();
+    /* ยืนยันการอ่าน: ต้องอ่านได้เลขเดียวกันติดกันหลายครั้งก่อนรับค่า
+       กล้องอาจอ่านผิด 2 หลักที่บังเอิญผ่านเลขท้าย (เช่น 8851932470315 → 8855932070315)
+       - บาร์ที่มีในบิล: อ่านตรงกัน 2 ครั้ง (~0.15 วินาที)
+       - บาร์ที่ไม่มีในบิล: อ่านตรงกัน 4 ครั้ง (~0.3 วินาที) เพราะมีโอกาสเป็นการอ่านผิดสูงกว่า */
+    if(code===RD.code && now-RD.t<1000) RD.n++; else RD={code:code,n:1,t:now};
+    RD.t=now;
+    var need = STATE.index[normBc(code)] ? 2 : 4;
+    if(RD.n<need) return;
+    RD={code:'',n:0,t:0};
     if(code===lastScan.code && now-lastScan.t<2500) return;        // กันสแกนซ้ำรัว ๆ
     lastScan={code:code,t:now};
     if(!$('camResult').classList.contains('hide')) return;          // กำลังแสดงผลอยู่
