@@ -38,9 +38,22 @@
   .scanbox{display:flex;gap:8px}
   .scanbox input{font-size:20px;padding:14px;letter-spacing:1px}
   .scanbox .btn{flex:0 0 auto;font-size:22px;padding:0 16px}
-  #reader{width:100%;margin-top:10px;border-radius:8px;overflow:hidden;display:none;background:#000}
-  #reader video{width:100%!important;display:block}
-  /* ตอนเปิดกล้อง: ย่อหัวจอ + ซ่อนคำอธิบาย ให้กรอบสแกนอยู่ส่วนบนของจอ */
+  /* กล้อง: ล็อกความสูง + ตัดขอบภาพเอง (ไม่พึ่งขนาดที่มือถือให้มา) → กรอบเล็งอยู่ใต้ช่องค้นหาเสมอ */
+  .camwrap{position:relative;width:100%;height:30vh;min-height:190px;max-height:300px;margin-top:10px;border-radius:10px;overflow:hidden;background:#000;display:none}
+  #reader{position:absolute;inset:0;border:0!important}
+  #reader video{width:100%!important;height:100%!important;object-fit:cover;display:block}
+  #reader img,#reader #qr-shaded-region{display:none!important}
+  .aim{position:absolute;left:7%;right:7%;top:22%;bottom:22%;border:3px solid rgba(255,255,255,.95);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+  .aim i{position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ef4444;box-shadow:0 0 6px #ef4444;animation:scanline 1.6s ease-in-out infinite}
+  @keyframes scanline{0%,100%{transform:translateY(-28px)}50%{transform:translateY(28px)}}
+  /* ผลสแกนจากกล้อง: แสดงแทนที่ภาพกล้อง */
+  .camresult{margin-top:10px;animation:pop .18s ease-out}
+  .camresult .result{margin-top:0;margin-bottom:8px}
+  .crbtns{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:linear-gradient(rgba(255,255,255,0),#fff 30%)}
+  .crbtns .btn{flex:1;padding:12px 8px;font-size:17px;line-height:1.25}
+  .crbtns #crCheckNext{flex:1.6}
+  .crbtns small{display:block;font-size:13px;font-weight:500;opacity:.9}
+  @keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
   body.cam-on #storeinfo{display:none}
   body.cam-on header{padding:8px 16px}
   body.cam-on #tab-scan .hint, body.cam-on #tab-scan .switch{display:none}
@@ -94,7 +107,7 @@
 <header>
   <div class="hrow">
     <h1>📦 ระบบเช็คสินค้าตามบิล</h1>
-    <span class="ver" id="ver">v1.4.0</span>
+    <span class="ver" id="ver">v1.5.0</span>
   </div>
   <div class="storeinfo" id="storeinfo">กำลังโหลดข้อมูล...</div>
   <div class="storeinfo"><span id="sync" class="sync">📱 ข้อมูลในเครื่อง</span></div>
@@ -113,7 +126,17 @@
         <input type="search" id="scanInput" placeholder="สแกน / พิมพ์บาร์โค้ด หรือชื่อสินค้า" autocomplete="off" inputmode="search">
         <button class="btn" id="camBtn" title="เปิดกล้อง">📷</button>
       </div>
-      <div id="reader"></div>
+      <div id="camWrap" class="camwrap">
+        <div id="reader"></div>
+        <div class="aim"><i></i></div>
+      </div>
+      <div id="camResult" class="camresult hide">
+        <div id="camResultBody"></div>
+        <div class="crbtns">
+          <button class="btn" id="crCheckNext">✅ เช็คแล้ว · สแกนต่อ<small id="crWhich"></small></button>
+          <button class="btn sec" id="crNext">📷 สแกนต่อ</button>
+        </div>
+      </div>
       <div class="switch"><input type="checkbox" id="autoChk"><label for="autoChk" style="margin:0;font-weight:500">ติ๊ก "เช็คแล้ว" อัตโนมัติเมื่อพบตำแหน่งเดียว</label></div>
       <div class="hint">รองรับบาร์โค้ดลัง / แพ็ค / ชิ้น · ใช้ปืนสแกนหรือกล้องมือถือได้ · พิมพ์ชื่อหรือรหัสสินค้าก็ค้นได้</div>
       <div id="results"></div>
@@ -177,7 +200,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VERSION = 'v1.4.0';
+var APP_VERSION = 'v1.5.0';
 /* ===== ตั้งค่า: วาง URL ของ Apps Script Web App (ลงท้าย /exec) ตรงนี้ =====
    หรือเว้นว่างไว้ แล้วกรอกในแท็บ "อัพโหลด" → ช่อง "ตั้งค่า API" (จำไว้ในเครื่อง) */
 var DEFAULT_API_URL = '';
@@ -388,14 +411,17 @@ function findMatches(q){
   });
   return {q:q,list:list};
 }
-function doScan(raw){
+function doScan(raw, fromCam){
   var q=String(raw||'').trim(); if(!q) return;
   if(!STATE.meta){ toast('ยังไม่มีข้อมูล กรุณาอัพโหลดก่อน'); return; }
-  var m=findMatches(q), box=$('results');
+  var m=findMatches(q), box = fromCam ? $('camResultBody') : $('results');
   addHist(q, m.list);
+  if(fromCam) $('results').innerHTML='';           // กัน id ซ้ำระหว่างผลสองที่
+  else $('camResultBody').innerHTML='';
   if(!m.list.length){
     beep(false);
     box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้</div>';
+    if(fromCam) showCamResult(null);
     return;
   }
   beep(true);
@@ -404,8 +430,42 @@ function doScan(raw){
   m.list.slice(0,30).forEach(function(x){ html+=resultCard(x); });
   if(m.list.length>30) html+='<div class="hint">แสดง 30 รายการแรก — พิมพ์ให้เจาะจงขึ้น</div>';
   box.innerHTML=html;
-  if($('autoChk').checked && m.list.length===1 && STATE.rows[m.list[0].i][C.CHK]!=='Y') toggleCheck(m.list[0].i, true);
+  var auto=$('autoChk').checked && m.list.length===1 && STATE.rows[m.list[0].i][C.CHK]!=='Y';
+  if(auto) toggleCheck(m.list[0].i, true);
+  if(fromCam){
+    // ปุ่มใหญ่ "เช็คแล้ว · สแกนต่อ" ใช้กับรายการแรกที่ยังไม่เช็ค
+    var first=null; m.list.forEach(function(x){ if(first===null && STATE.rows[x.i][C.CHK]!=='Y') first=x.i; });
+    showCamResult(first);
+  }
 }
+
+/* ---------- ผลสแกนจากกล้อง: แทนที่ภาพกล้อง ---------- */
+var crTarget=null, crTimer=null;
+function showCamResult(targetIndex){
+  crTarget=targetIndex;
+  $('crCheckNext').style.display = targetIndex===null ? 'none' : '';
+  if(targetIndex!==null){ var t=STATE.rows[targetIndex]; $('crWhich').textContent='ชุด '+t[C.SET]+' · รายการ '+t[C.LINE]+' · '+qtyText(t); }
+  $('camWrap').style.display='none';
+  $('camResult').classList.remove('hide');
+  try{ if(cam) cam.pause(true); }catch(e){}
+  clearTimeout(crTimer);
+  if(targetIndex===null && !$('camResultBody').querySelector('.result:not(.notfound)')){
+    crTimer=setTimeout(resumeCam, 1800);           // ไม่พบ → กลับไปสแกนเองใน 1.8 วิ
+  }
+}
+function resumeCam(){
+  clearTimeout(crTimer);
+  $('camResult').classList.add('hide');
+  $('camResultBody').innerHTML='';
+  if(!cam) return;
+  $('camWrap').style.display='block';
+  try{ cam.resume(); }catch(e){}
+}
+$('crNext').onclick=resumeCam;
+$('crCheckNext').onclick=function(){
+  if(crTarget!==null && STATE.rows[crTarget][C.CHK]!=='Y') toggleCheck(crTarget, true);
+  resumeCam();
+};
 function resultCard(x){
   var r=STATE.rows[x.i], done=r[C.CHK]==='Y';
   return '<div class="result'+(done?' done':'')+'" id="res-'+x.i+'">'+
@@ -508,7 +568,7 @@ function isValidGtin(code, fmt){
 }
 function startCam(){
   if(typeof Html5Qrcode==='undefined'){ toast('โหลดตัวสแกนกล้องไม่สำเร็จ'); return; }
-  $('reader').style.display='block';
+  $('camWrap').style.display='block';
   var F=Html5QrcodeSupportedFormats;
   cam=new Html5Qrcode('reader',{
     formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF],
@@ -517,15 +577,16 @@ function startCam(){
   });
   cam.start({facingMode:'environment'},{
     fps:15,
-    aspectRatio:1.7777778,   // กล้องแนวนอน 16:9 → ภาพเตี้ย กรอบสแกนอยู่สูงใต้ช่องค้นหา
-    qrbox:function(w,h){ return {width:Math.floor(w*0.85), height:Math.max(70,Math.floor(Math.min(h*0.6, w*0.35)))}; }
+    disableFlip:true
+    // ไม่ใช้ qrbox: อ่านทั้งภาพ แล้วตัดขอบด้วย CSS + วาดกรอบเล็งเอง (ตำแหน่งคงที่ทุกรุ่น)
   }, function(code, res){
     var fmt=res&&res.result&&res.result.format?res.result.format.formatName:'';
     if(!isValidGtin(code, fmt)) return;                             // ทิ้งผลอ่านเพี้ยน
     var now=Date.now();
     if(code===lastScan.code && now-lastScan.t<2500) return;        // กันสแกนซ้ำรัว ๆ
     lastScan={code:code,t:now};
-    doScan(code);
+    if(!$('camResult').classList.contains('hide')) return;          // กำลังแสดงผลอยู่
+    doScan(code, true);
   }, function(){}).then(function(){
     $('camBtn').textContent='⏹';
     document.body.classList.add('cam-on');
@@ -535,10 +596,12 @@ function startCam(){
   .catch(function(e){ toast('เปิดกล้องไม่ได้: '+e, 5000); stopCam(); });
 }
 function stopCam(){
-  if(!cam){ $('reader').style.display='none'; return; }
+  clearTimeout(crTimer);
+  $('camResult').classList.add('hide'); $('camResultBody').innerHTML='';
+  if(!cam){ $('camWrap').style.display='none'; return; }
   var c=cam; cam=null;
   document.body.classList.remove('cam-on');
-  c.stop().catch(function(){}).then(function(){ try{c.clear();}catch(e){} $('reader').style.display='none'; $('camBtn').textContent='📷'; });
+  Promise.resolve().then(function(){ return c.stop(); }).catch(function(){}).then(function(){ try{c.clear();}catch(e){} $('camWrap').style.display='none'; $('camBtn').textContent='📷'; });
 }
 
 /* ---------- อัพโหลด: อ่าน Excel ในเครื่อง แล้วกรองเฉพาะร้าน+วันที่ ---------- */
