@@ -38,26 +38,49 @@
   .scanbox{display:flex;gap:8px}
   .scanbox input{font-size:20px;padding:14px;letter-spacing:1px}
   .scanbox .btn{flex:0 0 auto;font-size:22px;padding:0 16px}
-  /* กล้อง: ล็อกความสูง + ตัดขอบภาพเอง (ไม่พึ่งขนาดที่มือถือให้มา) → กรอบเล็งอยู่ใต้ช่องค้นหาเสมอ */
-  .camwrap{position:relative;width:100%;height:30vh;min-height:190px;max-height:300px;margin-top:10px;border-radius:10px;overflow:hidden;background:#000;display:none}
-  #reader{position:absolute;inset:0;border:0!important}
+  /* ===== โหมดกล้อง (แบบที่ 3) ===== */
+  :root{--camh:clamp(210px,36vh,320px)}
+  .bigcam{width:100%;padding:18px 12px;font-size:18px;border-radius:10px}
+  .scaninput{margin-top:10px;font-size:18px!important;padding:13px!important}
+  .dot{display:none;width:12px;height:12px;border-radius:50%;background:#4ade80;border:2px solid rgba(255,255,255,.7);flex:0 0 auto}
+  .dot.pending{background:#fbbf24}.dot.err{background:#f87171}
+  body.cam-on nav, body.cam-on main, body.cam-on #storeinfo, body.cam-on #syncLine{display:none}
+  body.cam-on header{padding:7px 12px}
+  body.cam-on header h1{font-size:16px;flex:1}
+  body.cam-on .dot{display:inline-block}
+  .cammode{background:var(--bg)}
+  .camwrap{position:relative;width:100%;height:var(--camh);overflow:hidden;background:#000}
+  #reader{position:absolute!important;inset:0;width:100%!important;height:100%!important;border:0!important}  /* ไลบรารีใส่ position:relative ให้เอง → บังคับทับ */
   #reader video{width:100%!important;height:100%!important;object-fit:cover;display:block}
   #reader img,#reader #qr-shaded-region{display:none!important}
-  .aim{position:absolute;left:7%;right:7%;top:22%;bottom:22%;border:3px solid rgba(255,255,255,.95);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+  .aim{position:absolute;left:6%;right:6%;top:20%;bottom:30%;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
   .aim i{position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ef4444;box-shadow:0 0 6px #ef4444;animation:scanline 1.6s ease-in-out infinite}
-  @keyframes scanline{0%,100%{transform:translateY(-28px)}50%{transform:translateY(28px)}}
-  /* ผลสแกนจากกล้อง: แสดงแทนที่ภาพกล้อง */
-  .camresult{margin-top:10px;animation:pop .18s ease-out}
-  .camresult .result{margin-top:0;margin-bottom:8px}
-  .crbtns{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:linear-gradient(rgba(255,255,255,0),#fff 30%)}
-  .crbtns .btn{flex:1;padding:12px 8px;font-size:17px;line-height:1.25}
-  .crbtns #crCheckNext{flex:1.6}
-  .crbtns small{display:block;font-size:13px;font-weight:500;opacity:.9}
-  @keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
-  body.cam-on #storeinfo{display:none}
-  body.cam-on header{padding:8px 16px}
-  body.cam-on #tab-scan .hint, body.cam-on #tab-scan .switch{display:none}
-  body.cam-on main{padding-top:8px}
+  @keyframes scanline{0%,100%{transform:translateY(-22px)}50%{transform:translateY(22px)}}
+  .cx{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:#dc2626;color:#fff;border:2px solid #fff;font-size:17px;line-height:1;padding:0;cursor:pointer;z-index:3}
+  .cicon{position:absolute;bottom:8px;width:38px;height:38px;border-radius:50%;background:rgba(40,46,54,.8);color:#fff;border:0;font-size:18px;padding:0;cursor:pointer;z-index:3}
+  .cicon.left{left:10px}.cicon.right{right:10px}.cicon.on{background:#fbbf24}
+  .camresult{position:relative;min-height:var(--camh);display:flex;flex-direction:column;padding:12px;background:#f0fdf4;border-bottom:4px solid var(--ok);animation:pop .18s ease-out}
+  .camresult.done{background:#ecfdf5}
+  .camresult.nf{background:var(--bad-soft);border-bottom-color:var(--bad);align-items:center;justify-content:center;text-align:center;color:var(--bad)}
+  .camresult.nf .big{font-size:42px;line-height:1}
+  .crhead{font-size:14px;color:var(--ok);font-weight:600;margin-bottom:8px;padding-right:40px}
+  .camresult .loc .box b{font-size:28px}
+  .camresult .pname{font-size:17px;margin-top:8px}
+  .crbtns{display:flex;gap:8px;margin-top:auto;padding-top:10px;width:100%}
+  .crbtns .btn{flex:1;padding:14px 8px;font-size:17px;line-height:1.25}
+  .crbtns .btn.main{flex:1.6}
+  .crbtns small{display:block;font-size:12px;font-weight:500;opacity:.9}
+  @keyframes pop{from{transform:scale(.97);opacity:.5}to{transform:none;opacity:1}}
+  .camtype{display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+  .camtype input{flex:1}
+  .camprog{padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+  .camprog .row{justify-content:space-between}
+  .camprog .row > *{flex:0 0 auto}
+  .camprog .prog{height:7px;margin:4px 0 0}
+  .camother{margin:8px 12px 0;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px}
+  .camother button{border:1px solid #f5d38a;background:#fff;color:var(--warn);border-radius:14px;padding:4px 10px;margin:4px 4px 0 0;font:inherit;font-size:13px;cursor:pointer}
+  .camother button.sel{background:var(--warn);color:#fff}
+  .camlast{margin:8px 12px;background:#fff;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted);border:1px solid var(--line)}
   .result{border-radius:10px;padding:12px;margin-top:10px;border:2px solid var(--pri2);background:#f7fbff}
   .result.done{border-color:var(--ok);background:var(--ok-soft)}
   .result.notfound{border-color:var(--bad);background:var(--bad-soft);color:var(--bad);font-weight:600;text-align:center;font-size:18px}
@@ -107,11 +130,42 @@
 <header>
   <div class="hrow">
     <h1>📦 ระบบเช็คสินค้าตามบิล</h1>
-    <span class="ver" id="ver">v1.5.0</span>
+    <span class="dot" id="syncDot" title="สถานะซิงค์"></span>
+    <span class="ver" id="ver">v1.6.0</span>
   </div>
   <div class="storeinfo" id="storeinfo">กำลังโหลดข้อมูล...</div>
-  <div class="storeinfo"><span id="sync" class="sync">📱 ข้อมูลในเครื่อง</span></div>
+  <div class="storeinfo" id="syncLine"><span id="sync" class="sync">📱 ข้อมูลในเครื่อง</span></div>
 </header>
+
+<!-- ===== โหมดกล้อง: อยู่ชิดใต้หัวสีฟ้า ===== -->
+<section id="camMode" class="cammode hide">
+  <div id="camWrap" class="camwrap">
+    <div id="reader"></div>
+    <div class="aim"><i></i></div>
+    <button class="cx" id="camClose" aria-label="ยกเลิก ปิดกล้อง">✕</button>
+    <button class="cicon left" id="camTypeBtn" aria-label="พิมพ์บาร์โค้ดเอง">⌨️</button>
+    <button class="cicon right hide" id="camTorch" aria-label="ไฟฉาย">💡</button>
+  </div>
+  <div id="camResult" class="camresult hide">
+    <button class="cx" id="crClose" aria-label="ยกเลิก ปิดกล้อง">✕</button>
+    <div id="camResultBody"></div>
+    <div class="crbtns" id="crBtns">
+      <button class="btn main" id="crMain">✅ เช็คแล้ว · สแกนต่อ</button>
+      <button class="btn sec" id="crSec">📷 สแกนต่อ</button>
+    </div>
+  </div>
+  <div id="camTypeRow" class="camtype hide">
+    <input type="search" id="camTypeInput" inputmode="numeric" placeholder="พิมพ์บาร์โค้ด แล้วกด Enter" autocomplete="off">
+    <button class="btn" id="camTypeGo">ค้นหา</button>
+  </div>
+  <div class="camprog">
+    <div class="row"><span id="cpText">เช็คแล้ว 0 / 0</span><b id="cpPct" style="color:var(--ok)">0%</b></div>
+    <div class="prog"><div id="cpBar"></div></div>
+  </div>
+  <div id="camOther" class="camother hide"></div>
+  <div id="camLast" class="camlast">ยังไม่มีการสแกน</div>
+</section>
+
 <nav>
   <button data-tab="scan" class="on">🔍 สแกน</button>
   <button data-tab="sum">📋 สรุปบิล</button>
@@ -122,21 +176,8 @@
   <!-- ===== สแกน ===== -->
   <section id="tab-scan">
     <div class="card">
-      <div class="scanbox">
-        <input type="search" id="scanInput" placeholder="สแกน / พิมพ์บาร์โค้ด หรือชื่อสินค้า" autocomplete="off" inputmode="search">
-        <button class="btn" id="camBtn" title="เปิดกล้อง">📷</button>
-      </div>
-      <div id="camWrap" class="camwrap">
-        <div id="reader"></div>
-        <div class="aim"><i></i></div>
-      </div>
-      <div id="camResult" class="camresult hide">
-        <div id="camResultBody"></div>
-        <div class="crbtns">
-          <button class="btn" id="crCheckNext">✅ เช็คแล้ว · สแกนต่อ<small id="crWhich"></small></button>
-          <button class="btn sec" id="crNext">📷 สแกนต่อ</button>
-        </div>
-      </div>
+      <button class="btn bigcam" id="camBtn">📷 แตะเพื่อเปิดกล้องสแกน</button>
+      <input type="search" id="scanInput" class="scaninput" placeholder="หรือยิงปืนสแกน / พิมพ์บาร์โค้ด หรือชื่อสินค้า" autocomplete="off" inputmode="search">
       <div class="switch"><input type="checkbox" id="autoChk"><label for="autoChk" style="margin:0;font-weight:500">ติ๊ก "เช็คแล้ว" อัตโนมัติเมื่อพบตำแหน่งเดียว</label></div>
       <div class="hint">รองรับบาร์โค้ดลัง / แพ็ค / ชิ้น · ใช้ปืนสแกนหรือกล้องมือถือได้ · พิมพ์ชื่อหรือรหัสสินค้าก็ค้นได้</div>
       <div id="results"></div>
@@ -200,7 +241,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-var APP_VERSION = 'v1.5.0';
+var APP_VERSION = 'v1.6.0';
 /* ===== ตั้งค่า: วาง URL ของ Apps Script Web App (ลงท้าย /exec) ตรงนี้ =====
    หรือเว้นว่างไว้ แล้วกรอกในแท็บ "อัพโหลด" → ช่อง "ตั้งค่า API" (จำไว้ในเครื่อง) */
 var DEFAULT_API_URL = '';
@@ -279,6 +320,7 @@ function applyData(d){
     $('storeinfo').textContent='ร้าน '+m.storeCode+(m.storeName?' '+m.storeName:'')+' · วันที่บิล '+thDate(m.billDate)+' · '+STATE.sets.length+' ชุดบิล · '+STATE.rows.length+' รายการ';
   }
   renderSets();
+  updateCamProgress();
 }
 /* ================== ข้อมูลในเครื่อง (มือถือ) ==================
  * - เปิดแอป: แสดงข้อมูลจากเครื่องทันที (ไม่ต้องรอ Google Sheet)
@@ -292,7 +334,10 @@ function cacheGet(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v)
 function cacheSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ toast('พื้นที่ในเครื่องเต็ม บันทึกไม่ได้', 4000); return false; } }
 function saveCache(){ cacheSet(CACHE_KEY, {meta:STATE.meta, rows:STATE.rows, savedAt:Date.now()}); }
 function saveQueue(){ cacheSet(QUEUE_KEY, SYNC.queue); }
-function setSync(txt, cls){ var el=$('sync'); el.textContent=txt; el.className='sync'+(cls?' '+cls:''); }
+function setSync(txt, cls){
+  var el=$('sync'); el.textContent=txt; el.className='sync'+(cls?' '+cls:'');
+  var d=$('syncDot'); d.className='dot'+(cls?' '+cls:(txt.indexOf('🔄')===0?' pending':'')); d.title=txt;
+}
 function showSync(){
   if(!STATE.meta){ setSync('📱 ยังไม่มีข้อมูลในเครื่อง'); return; }
   var n=SYNC.queue.length;
@@ -414,58 +459,110 @@ function findMatches(q){
 function doScan(raw, fromCam){
   var q=String(raw||'').trim(); if(!q) return;
   if(!STATE.meta){ toast('ยังไม่มีข้อมูล กรุณาอัพโหลดก่อน'); return; }
-  var m=findMatches(q), box = fromCam ? $('camResultBody') : $('results');
+  var m=findMatches(q);
   addHist(q, m.list);
-  if(fromCam) $('results').innerHTML='';           // กัน id ซ้ำระหว่างผลสองที่
-  else $('camResultBody').innerHTML='';
-  if(!m.list.length){
-    beep(false);
-    box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้</div>';
-    if(fromCam) showCamResult(null);
-    return;
-  }
-  beep(true);
+  setCamLast(q, m.list);
+  beep(m.list.length>0);
+  if(fromCam){ showCamResult(q, m.list); return; }
+  // ปืนสแกน / พิมพ์ (กล้องปิด): แสดงใต้ช่องค้นหาแบบเดิม
+  var box=$('results');
+  if(!m.list.length){ box.innerHTML='<div class="result notfound">❌ ไม่พบ "'+esc(q)+'" ในบิลของร้านนี้</div>'; return; }
   var html='';
   if(m.list.length>1) html+='<div class="multi">⚠️ พบ '+m.list.length+' ตำแหน่ง (สินค้านี้อยู่หลายบิล/หลายรายการ)</div>';
   m.list.slice(0,30).forEach(function(x){ html+=resultCard(x); });
   if(m.list.length>30) html+='<div class="hint">แสดง 30 รายการแรก — พิมพ์ให้เจาะจงขึ้น</div>';
   box.innerHTML=html;
-  var auto=$('autoChk').checked && m.list.length===1 && STATE.rows[m.list[0].i][C.CHK]!=='Y';
-  if(auto) toggleCheck(m.list[0].i, true);
-  if(fromCam){
-    // ปุ่มใหญ่ "เช็คแล้ว · สแกนต่อ" ใช้กับรายการแรกที่ยังไม่เช็ค
-    var first=null; m.list.forEach(function(x){ if(first===null && STATE.rows[x.i][C.CHK]!=='Y') first=x.i; });
-    showCamResult(first);
-  }
+  if($('autoChk').checked && m.list.length===1 && STATE.rows[m.list[0].i][C.CHK]!=='Y') toggleCheck(m.list[0].i, true);
 }
 
-/* ---------- ผลสแกนจากกล้อง: แทนที่ภาพกล้อง ---------- */
-var crTarget=null, crTimer=null;
-function showCamResult(targetIndex){
-  crTarget=targetIndex;
-  $('crCheckNext').style.display = targetIndex===null ? 'none' : '';
-  if(targetIndex!==null){ var t=STATE.rows[targetIndex]; $('crWhich').textContent='ชุด '+t[C.SET]+' · รายการ '+t[C.LINE]+' · '+qtyText(t); }
+/* ---------- โหมดกล้อง: ผลสแกนขึ้นแทนภาพกล้อง ---------- */
+var CR={q:'', list:[], sel:null, timer:null};
+function setCamLast(q, list){
+  var el=$('camLast');
+  if(!list.length){ el.textContent='ล่าสุด: '+q+' → ไม่พบ'; return; }
+  var r=STATE.rows[list[0].i];
+  el.textContent='ล่าสุด: '+r[C.NAME]+' → ชุด '+r[C.SET]+' รายการ '+r[C.LINE]+(list.length>1?' (+'+(list.length-1)+' ตำแหน่ง)':'');
+}
+function updateCamProgress(){
+  var total=STATE.rows.length, done=0;
+  STATE.rows.forEach(function(r){ if(r[C.CHK]==='Y') done++; });
+  var pct= total? Math.round(done*100/total):0;
+  $('cpText').textContent='เช็คแล้ว '+done+' / '+total;
+  $('cpPct').textContent=pct+'%'; $('cpBar').style.width=pct+'%';
+}
+function showCamResult(q, list){
+  CR.q=q; CR.list=list; clearTimeout(CR.timer);
+  try{ if(cam) cam.pause(true); }catch(e){}
   $('camWrap').style.display='none';
   $('camResult').classList.remove('hide');
-  try{ if(cam) cam.pause(true); }catch(e){}
-  clearTimeout(crTimer);
-  if(targetIndex===null && !$('camResultBody').querySelector('.result:not(.notfound)')){
-    crTimer=setTimeout(resumeCam, 1800);           // ไม่พบ → กลับไปสแกนเองใน 1.8 วิ
-  }
+  if(!list.length){ renderNotFound(q); return; }
+  // เลือกรายการแรกที่ยังไม่เช็ค (ถ้าเช็คครบแล้วใช้รายการแรก)
+  var sel=list[0].i;
+  for(var k=0;k<list.length;k++){ if(STATE.rows[list[k].i][C.CHK]!=='Y'){ sel=list[k].i; break; } }
+  var auto=$('autoChk').checked && list.length===1 && STATE.rows[sel][C.CHK]!=='Y';
+  if(auto) toggleCheck(sel, true);
+  renderCamCard(sel, auto);
+  if(auto) CR.timer=setTimeout(resumeCam, 1500);      // เช็คอัตโนมัติ → กลับไปสแกนเอง
 }
+function renderNotFound(q){
+  $('camResult').className='camresult nf';
+  $('camResultBody').innerHTML='<div class="big">⚠️</div><div style="font-size:19px;font-weight:700;margin-top:8px">ไม่พบในบิลของร้านนี้</div>'+
+    '<div style="margin-top:2px">'+esc(q)+'</div><div style="font-size:13px;margin-top:12px">กลับไปสแกนอัตโนมัติใน 2 วินาที</div>';
+  $('crBtns').style.display='none';
+  $('camOther').classList.add('hide');
+  CR.timer=setTimeout(resumeCam, 2000);
+}
+function renderCamCard(i, auto){
+  CR.sel=i;
+  var r=STATE.rows[i], done=r[C.CHK]==='Y', x=null;
+  CR.list.forEach(function(it){ if(it.i===i) x=it; });
+  $('camResult').className='camresult'+(done?' done':'');
+  var head = auto ? '✅ เช็คอัตโนมัติแล้ว · กลับไปสแกนใน 1.5 วินาที'
+           : done ? '✅ รายการนี้เช็คแล้ว'+(r[C.TIME]?' เมื่อ '+r[C.TIME]:'')
+           : '✓ พบสินค้า · สแกนบาร์'+(x?x.type:'');
+  $('camResultBody').innerHTML='<div class="crhead">'+esc(head)+'</div>'+
+    '<div class="loc">'+
+      '<div class="box"><small>บิลชุดที่</small><b>'+esc(r[C.SET])+'</b></div>'+
+      '<div class="box"><small>รายการที่</small><b>'+esc(r[C.LINE])+'</b></div>'+
+      '<div class="box qty"><small>จำนวน</small><b style="font-size:20px">'+esc(qtyText(r))+'</b></div>'+
+    '</div>'+
+    '<div class="pname">'+esc(r[C.NAME])+'</div>'+
+    '<div class="meta">บิล '+esc(r[C.BILL])+' · รวม '+esc(r[C.TOTAL])+' ชิ้น · รหัส '+esc(r[C.CODE])+'</div>';
+  $('crBtns').style.display = auto ? 'none' : '';
+  if(done){
+    $('crMain').innerHTML='📷 สแกนต่อ'; $('crMain').dataset.act='next';
+    $('crSec').innerHTML='ยกเลิกเช็ค';   $('crSec').dataset.act='uncheck';
+  }else{
+    $('crMain').innerHTML='✅ เช็คแล้ว · สแกนต่อ<small>ชุด '+esc(r[C.SET])+' · รายการ '+esc(r[C.LINE])+'</small>'; $('crMain').dataset.act='check';
+    $('crSec').innerHTML='📷 สแกนต่อ'; $('crSec').dataset.act='next';
+  }
+  // ตำแหน่งอื่นของสินค้าเดียวกัน → แถบเหลือง แตะเพื่อสลับ
+  var o=$('camOther');
+  if(CR.list.length>1){
+    var h='สินค้านี้มี '+CR.list.length+' ตำแหน่ง แตะเพื่อสลับ:<br>';
+    CR.list.slice(0,12).forEach(function(it){
+      var rr=STATE.rows[it.i];
+      h+='<button class="'+(it.i===i?'sel':'')+'" onclick="renderCamCard('+it.i+')">'+(rr[C.CHK]==='Y'?'✅ ':'')+'ชุด '+esc(rr[C.SET])+' · รายการ '+esc(rr[C.LINE])+' · '+esc(qtyText(rr))+'</button>';
+    });
+    o.innerHTML=h; o.classList.remove('hide');
+  }else o.classList.add('hide');
+}
+function crAction(act){
+  if(act==='check'){ if(STATE.rows[CR.sel][C.CHK]!=='Y') toggleCheck(CR.sel, true); resumeCam(); }
+  else if(act==='uncheck'){ toggleCheck(CR.sel, false); renderCamCard(CR.sel); }
+  else resumeCam();
+}
+$('crMain').onclick=function(){ crAction(this.dataset.act); };
+$('crSec').onclick=function(){ crAction(this.dataset.act); };
 function resumeCam(){
-  clearTimeout(crTimer);
-  $('camResult').classList.add('hide');
+  clearTimeout(CR.timer);
+  $('camResult').className='camresult hide';
   $('camResultBody').innerHTML='';
+  $('camOther').classList.add('hide');
   if(!cam) return;
   $('camWrap').style.display='block';
   try{ cam.resume(); }catch(e){}
 }
-$('crNext').onclick=resumeCam;
-$('crCheckNext').onclick=function(){
-  if(crTarget!==null && STATE.rows[crTarget][C.CHK]!=='Y') toggleCheck(crTarget, true);
-  resumeCam();
-};
 function resultCard(x){
   var r=STATE.rows[x.i], done=r[C.CHK]==='Y';
   return '<div class="result'+(done?' done':'')+'" id="res-'+x.i+'">'+
@@ -501,6 +598,7 @@ function refreshViews(i){
   var el=$('res-'+i);
   if(el){ var tmp=document.createElement('div'); var t=el.querySelector('.tag'); tmp.innerHTML=resultCard({i:i,type:t?t.textContent.replace('สแกน: ',''):''}); el.replaceWith(tmp.firstChild); }
   if(!$('tab-sum').classList.contains('hide')) renderSets(true);
+  updateCamProgress();
 }
 
 /* ---------- สรุปบิล ---------- */
@@ -550,6 +648,23 @@ $('resetBtn').onclick=function(){
 /* ---------- กล้อง ---------- */
 var cam=null;
 $('camBtn').onclick=function(){ cam ? stopCam() : startCam(); };
+$('camClose').onclick=stopCam;
+$('crClose').onclick=stopCam;
+$('camTypeBtn').onclick=function(){
+  var row=$('camTypeRow'); row.classList.toggle('hide');
+  if(!row.classList.contains('hide')) $('camTypeInput').focus();
+};
+function camTypeSubmit(){ var v=$('camTypeInput').value; $('camTypeInput').value=''; $('camTypeInput').blur(); if(v.trim()) doScan(v, true); }
+$('camTypeGo').onclick=camTypeSubmit;
+$('camTypeInput').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); camTypeSubmit(); } });
+var torchOn=false;
+$('camTorch').onclick=function(){
+  try{ torchOn=!torchOn; cam.getRunningTrackCameraCapabilities().torchFeature().apply(torchOn); this.classList.toggle('on',torchOn); }catch(e){}
+};
+// ปุ่มย้อนกลับของมือถือ = ปิดกล้อง (ไม่ออกจากหน้าเว็บ)
+window.addEventListener('popstate', function(){ if(cam) stopCam(true); });
+document.addEventListener('visibilitychange', function(){ if(document.hidden && cam) stopCam(); });
+
 /* อ่านเฉพาะบาร์โค้ดสินค้า EAN-13 / EAN-8 / UPC-A / UPC-E / ITF-14 (ไม่อ่าน QR, Code 39, Code 128)
    ตัวถอดรหัสลองน้อยแบบลง → เร็วขึ้น และตรวจเลขท้ายก่อนรับค่า กันอ่านเพี้ยน */
 function gtinCheck(s){
@@ -568,7 +683,15 @@ function isValidGtin(code, fmt){
 }
 function startCam(){
   if(typeof Html5Qrcode==='undefined'){ toast('โหลดตัวสแกนกล้องไม่สำเร็จ'); return; }
+  if(!STATE.meta){ toast('ยังไม่มีข้อมูล กรุณาอัพโหลดก่อน'); return; }
+  document.body.classList.add('cam-on');
+  $('camMode').classList.remove('hide');
   $('camWrap').style.display='block';
+  $('camResult').className='camresult hide';
+  $('camTypeRow').classList.add('hide');
+  updateCamProgress();
+  window.scrollTo(0,0);
+  try{ history.pushState({cam:1},''); }catch(e){}
   var F=Html5QrcodeSupportedFormats;
   cam=new Html5Qrcode('reader',{
     formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF],
@@ -586,22 +709,24 @@ function startCam(){
     if(code===lastScan.code && now-lastScan.t<2500) return;        // กันสแกนซ้ำรัว ๆ
     lastScan={code:code,t:now};
     if(!$('camResult').classList.contains('hide')) return;          // กำลังแสดงผลอยู่
+    if(document.activeElement===$('camTypeInput')) return;           // กำลังพิมพ์เอง
     doScan(code, true);
   }, function(){}).then(function(){
-    $('camBtn').textContent='⏹';
-    document.body.classList.add('cam-on');
-    // เลื่อนให้ช่องสแกน + กล้อง อยู่บนสุดของจอ ผลสแกนจะขึ้นต่อใต้กล้องพอดี
-    setTimeout(function(){ window.scrollTo({top:0, behavior:'smooth'}); }, 50);
+    // ปุ่มไฟฉาย: แสดงเฉพาะเครื่องที่รองรับ
+    try{ var tf=cam.getRunningTrackCameraCapabilities().torchFeature(); $('camTorch').classList.toggle('hide', !tf.isSupported()); }catch(e){ $('camTorch').classList.add('hide'); }
   })
   .catch(function(e){ toast('เปิดกล้องไม่ได้: '+e, 5000); stopCam(); });
 }
-function stopCam(){
-  clearTimeout(crTimer);
-  $('camResult').classList.add('hide'); $('camResultBody').innerHTML='';
-  if(!cam){ $('camWrap').style.display='none'; return; }
-  var c=cam; cam=null;
+function stopCam(fromBack){
+  clearTimeout(CR.timer);
   document.body.classList.remove('cam-on');
-  Promise.resolve().then(function(){ return c.stop(); }).catch(function(){}).then(function(){ try{c.clear();}catch(e){} $('camWrap').style.display='none'; $('camBtn').textContent='📷'; });
+  $('camMode').classList.add('hide');
+  $('camResult').className='camresult hide'; $('camResultBody').innerHTML='';
+  $('camOther').classList.add('hide'); $('camTorch').classList.add('hide'); torchOn=false; $('camTorch').classList.remove('on');
+  if(fromBack!==true && history.state && history.state.cam){ try{ history.back(); }catch(e){} }
+  if(!cam) return;
+  var c=cam; cam=null;
+  Promise.resolve().then(function(){ return c.stop(); }).catch(function(){}).then(function(){ try{c.clear();}catch(e){} });
 }
 
 /* ---------- อัพโหลด: อ่าน Excel ในเครื่อง แล้วกรองเฉพาะร้าน+วันที่ ---------- */
